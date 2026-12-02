@@ -302,19 +302,24 @@ code {
     display: none;
 }
 
-/* Compact Hero Card */
+/* Cinematic CropProphet-Sized Hero Card */
 .hero-card {
-    background: linear-gradient(120deg, rgba(11, 22, 35, 0.86) 0%, rgba(15, 36, 56, 0.72) 100%), url("hero-bg.jpg") center / cover no-repeat;
-    border-radius: 16px;
-    padding: 28px 30px;
+    background: linear-gradient(180deg, rgba(11, 22, 35, 0.35) 0%, rgba(11, 22, 35, 0.65) 100%), url("hero-bg.jpg") center / cover no-repeat;
+    border-radius: 14px;
+    min-height: 460px;
+    padding: 48px 32px;
     color: #ffffff;
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
-    gap: 24px;
-    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
     margin-bottom: 24px;
     box-shadow: var(--shadow);
+}
+
+.hero-content {
+    max-width: 720px;
 }
 
 .hero-badge {
@@ -324,24 +329,61 @@ code {
     text-transform: uppercase;
     letter-spacing: 0.7px;
     color: #6ee7b7;
-    background: rgba(30, 142, 90, 0.25);
-    border: 1px solid rgba(110, 231, 183, 0.35);
-    padding: 4px 10px;
+    background: rgba(11, 22, 35, 0.65);
+    border: 1px solid rgba(110, 231, 183, 0.4);
+    padding: 4px 12px;
     border-radius: 99px;
-    margin-bottom: 10px;
+    margin-bottom: 14px;
 }
 
 .hero-content h1 {
-    font-size: 24px;
-    font-weight: 700;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.18;
     letter-spacing: -0.02em;
-    margin-bottom: 6px;
+    margin-bottom: 12px;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
 }
 
 .hero-content p {
-    font-size: 13.5px;
-    color: #cbd5e1;
+    font-size: 15px;
+    color: #f1f5f9;
     max-width: 580px;
+    margin: 0 auto 24px;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.hero-cta-row {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.hero-cta-primary {
+    background: linear-gradient(180deg, #4ade80 0%, #1e8e5a 100%);
+    color: #ffffff;
+    text-decoration: none;
+    padding: 11px 24px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(30, 142, 90, 0.35);
+}
+
+.hero-cta-secondary {
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 11px 24px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hero-cta-secondary:hover {
+    background: rgba(15, 23, 42, 0.9);
 }
 
 .hero-kpis {

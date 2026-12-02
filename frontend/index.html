@@ -80,21 +80,15 @@
 
                 <!-- TAB 1: Harvest Forecast & Farm Logbook -->
                 <div id="predictorTab" class="tab-panel active">
-                    <!-- Compact Field Hero + KPI Row -->
+                    <!-- Full-Height Cinematic Hero Card (CropProphet Style) -->
                     <section class="hero-card">
                         <div class="hero-content">
                             <span class="hero-badge">ML Forecast Engine · R² 0.9745</span>
-                            <h1>Estimate Your Crop Yield &amp; Plan Harvests</h1>
-                            <p>Select your crop, field area, and soil nutrients to forecast expected yield, total production, and seasonal reliability.</p>
-                        </div>
-                        <div class="hero-kpis">
-                            <div class="mini-kpi">
-                                <span class="mini-kpi-label">Crops Covered</span>
-                                <strong id="kpiCropCount">84 Crops</strong>
-                            </div>
-                            <div class="mini-kpi">
-                                <span class="mini-kpi-label">Saved Forecasts</span>
-                                <strong id="kpiTotal">0</strong>
+                            <h1>Precision Crop Yield Intelligence to Maximize Your Harvest</h1>
+                            <p>Estimate agricultural crop yield using 2014–2024 farm &amp; environmental data with live confidence ranges.</p>
+                            <div class="hero-cta-row">
+                                <a href="#predictionForm" class="hero-cta-primary">Estimate Harvest</a>
+                                <button type="button" class="hero-cta-secondary" onclick="document.querySelector('[data-tab=seasonTab]').click()">Season &amp; Weather Guide</button>
                             </div>
                         </div>
                     </section>
@@ -118,8 +112,8 @@
 
                                 <div class="field-row">
                                     <div class="field">
-                                        <label for="year">Harvest Year</label>
-                                        <input type="number" id="year" value="2014" min="1990" max="2050" required>
+                                        <label for="year">Harvest Year (2014–2024)</label>
+                                        <input type="number" id="year" value="2024" min="2014" max="2024" required>
                                     </div>
                                     <div class="field">
                                         <label for="area">Field Area (Hectares)</label>
