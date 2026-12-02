@@ -3,422 +3,469 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KisanYield — Farmer Crop Yield &amp; Harvest Planner</title>
+    <title>Rythu Siri — Agricultural Yield Intelligence</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1623'/%3E%3Cpath d='M32 14c-10 8-14 20-8 30 3 4 7 6 8 6s5-2 8-6c6-10 2-22-8-30z' fill='%231e8e5a'/%3E%3Cpath d='M32 22v28' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
 
-    <header class="topbar">
-        <div class="topbar-inner">
-            <div class="brand">
-                <div class="brand-mark">🌾 KisanYield</div>
-                <div class="brand-text">
-                    <h1>Farmer Crop Yield &amp; Harvest Planner</h1>
-                    <p>Plan your harvest, estimate total crop output, and compare crop risk</p>
+    <div class="app-shell">
+        <!-- Left Navigation Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="logo-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                </div>
+                <div>
+                    <div class="logo-title">Rythu Siri</div>
+                    <div class="logo-sub">Harvest Intelligence</div>
                 </div>
             </div>
 
-            <div class="topbar-actions">
-                <nav class="api-nav">
-                    <a href="/docs" target="_blank" class="nav-link">API Docs</a>
-                    <a href="/health" target="_blank" class="nav-link">System Status</a>
-                    <a href="/crops" target="_blank" class="nav-link">All 84 Crops</a>
-                </nav>
-                <div id="authHeaderArea" class="auth-header-area">
-                    <button type="button" id="openAuthBtn" class="auth-btn">Farmer Login</button>
-                </div>
-                <button type="button" id="themeToggleBtn" class="theme-btn" title="Switch Theme">
-                    Dark Mode
+            <div class="sidebar-section-label">Workspace</div>
+            <nav class="sidebar-nav" role="tablist">
+                <button type="button" class="tab-btn active" data-tab="predictorTab">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                    <span>Harvest Forecast</span>
                 </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- CropProphet-style Intelligence Hero Banner -->
-    <section class="hero-banner">
-        <div class="hero-inner">
-            <div>
-                <span class="hero-eyebrow">Agricultural Yield Intelligence</span>
-                <h2 class="hero-title">Data-Driven Crop Yield Forecasting for Farmers</h2>
-                <p class="hero-sub">Quantify how crop variety, field area, soil nutrients, and seasonal trends shape your harvest — with live 95% confidence ranges and risk insights.</p>
-            </div>
-            <div class="hero-highlights">
-                <div class="hero-stat">
-                    <strong>97.5%</strong>
-                    <span>Model R² Accuracy</span>
-                </div>
-                <div class="hero-stat">
-                    <strong>84 Crops</strong>
-                    <span>Indian Farm Data</span>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <main class="container">
-
-        <!-- Farmer-Friendly Summary Strip -->
-        <section class="metrics-strip">
-            <div class="metric-card">
-                <span class="metric-label">Crops Supported</span>
-                <strong class="metric-value" id="kpiCropCount">84 Crops</strong>
-                <span class="metric-sub">Grains, pulses, fruits &amp; vegetables</span>
-            </div>
-            <div class="metric-card">
-                <span class="metric-label">Forecast Accuracy</span>
-                <strong class="metric-value">97.5%</strong>
-                <span class="metric-sub">Trained on 10+ years of farm data</span>
-            </div>
-            <div class="metric-card">
-                <span class="metric-label">My Saved Forecasts</span>
-                <strong class="metric-value" id="kpiTotal">0</strong>
-                <span class="metric-sub">Saved in your farm logbook</span>
-            </div>
-            <div class="metric-card">
-                <span class="metric-label">Units Supported</span>
-                <strong class="metric-value">kg/ha &amp; Quintals</strong>
-                <span class="metric-sub">Easy harvest planning</span>
-            </div>
-        </section>
-
-        <!-- Farmer-Friendly Tabs -->
-        <div class="tabs-wrapper">
-            <nav class="tab-bar" role="tablist">
-                <button type="button" class="tab-btn active" data-tab="predictorTab">🌾 Harvest Forecast &amp; Logbook</button>
-                <button type="button" class="tab-btn" data-tab="seasonTab">🌦️ Season &amp; Weather Guide</button>
-                <button type="button" class="tab-btn" data-tab="predictorsTab">🌱 What Affects Your Yield?</button>
-                <button type="button" class="tab-btn" data-tab="errorTab">⚠️ Crop Risk &amp; Reliability Guide</button>
+                <button type="button" class="tab-btn" data-tab="seasonTab">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                    <span>Season &amp; Weather</span>
+                </button>
+                <button type="button" class="tab-btn" data-tab="predictorsTab">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                    <span>Yield Factors</span>
+                </button>
+                <button type="button" class="tab-btn" data-tab="errorTab">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                    <span>Risk &amp; Accuracy</span>
+                </button>
             </nav>
-        </div>
 
-        <!-- TAB 1: Harvest Forecast & Farm Logbook -->
-        <div id="predictorTab" class="tab-panel active">
-            <section class="split-grid">
-                <!-- Left: Simple Farm Input Form -->
-                <div class="card">
-                    <div class="card-head">
-                        <h2>Estimate Your Harvest</h2>
-                        <p>Choose your crop, season year, and field area to see expected yield.</p>
+            <div class="sidebar-footer">
+                <div class="sidebar-section-label">Developer &amp; System</div>
+                <a href="/docs" target="_blank" class="sidebar-link">API Documentation</a>
+                <a href="/health" target="_blank" class="sidebar-link">System Health</a>
+                <a href="/analytics" target="_blank" class="sidebar-link">Analytics JSON</a>
+                <div class="sidebar-meta">
+                    <div>FAOSTAT &amp; Indian Data</div>
+                    <div>Mentor: Sowjanya G</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="main-wrap">
+            <!-- Clean Top Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <span class="mobile-brand">Rythu Siri</span>
+                    <div class="breadcrumb">Agricultural Yield Intelligence Platform</div>
+                </div>
+                <div class="topbar-actions">
+                    <div id="authHeaderArea" class="auth-header-area">
+                        <button type="button" id="openAuthBtn" class="auth-btn">Sign In</button>
                     </div>
+                    <button type="button" id="themeToggleBtn" class="theme-btn" title="Switch Theme">
+                        Dark Mode
+                    </button>
+                </div>
+            </header>
 
-                    <form id="predictionForm">
-                        <div class="field">
-                            <label for="crop">Which crop are you growing?</label>
-                            <select id="crop" required>
-                                <option value="">Loading crops...</option>
-                            </select>
-                            <div id="cropSuitabilityHint" class="suitability-hint hidden"></div>
+            <main class="container">
+
+                <!-- TAB 1: Harvest Forecast & Farm Logbook -->
+                <div id="predictorTab" class="tab-panel active">
+                    <!-- Compact Field Hero + KPI Row -->
+                    <section class="hero-card">
+                        <div class="hero-content">
+                            <span class="hero-badge">ML Forecast Engine · R² 0.9745</span>
+                            <h1>Estimate Your Crop Yield &amp; Plan Harvests</h1>
+                            <p>Select your crop, field area, and soil nutrients to forecast expected yield, total production, and seasonal reliability.</p>
                         </div>
-
-                        <div class="field-row">
-                            <div class="field">
-                                <label for="year">Harvest Year</label>
-                                <input type="number" id="year" value="2014" min="1990" max="2050" required>
+                        <div class="hero-kpis">
+                            <div class="mini-kpi">
+                                <span class="mini-kpi-label">Crops Covered</span>
+                                <strong id="kpiCropCount">84 Crops</strong>
                             </div>
-                            <div class="field">
-                                <label for="area">Your Field Area (Hectares)</label>
-                                <input type="number" id="area" value="2" placeholder="e.g. 2" step="any" min="0.01" required>
-                            </div>
-                        </div>
-
-                        <button type="button" id="toggleAdvancedBtn" class="ghost-toggle">
-                            Soil, Fertilizer &amp; Land Details (Optional) +
-                        </button>
-
-                        <div id="advancedFields" class="advanced-panel hidden">
-                            <div class="field-row">
-                                <div class="field">
-                                    <label for="nitrogen">Nitrogen (N) Fertilizer</label>
-                                    <input type="number" id="nitrogen" value="16949600" step="any" min="0">
-                                </div>
-                                <div class="field">
-                                    <label for="phosphate">Phosphate (P₂O₅) Fertilizer</label>
-                                    <input type="number" id="phosphate" value="6098900" step="any" min="0">
-                                </div>
-                            </div>
-                            <div class="field-row">
-                                <div class="field">
-                                    <label for="potash">Potash (K₂O) Fertilizer</label>
-                                    <input type="number" id="potash" value="2532900" step="any" min="0">
-                                </div>
-                                <div class="field">
-                                    <label for="pesticide">Crop Protection / Pesticide Index</label>
-                                    <input type="number" id="pesticide" value="0.1" step="any" min="0">
-                                </div>
-                            </div>
-                            <div class="field-row">
-                                <div class="field">
-                                    <label for="agriLand">Regional Farm Land (1000 ha)</label>
-                                    <input type="number" id="agriLand" value="179728" step="any" min="0">
-                                </div>
-                                <div class="field">
-                                    <label for="arableLand">Cultivable Land (1000 ha)</label>
-                                    <input type="number" id="arableLand" value="156422.978" step="any" min="0">
-                                </div>
+                            <div class="mini-kpi">
+                                <span class="mini-kpi-label">Saved Forecasts</span>
+                                <strong id="kpiTotal">0</strong>
                             </div>
                         </div>
+                    </section>
 
-                        <div class="btn-stack">
-                            <button type="submit" id="submitBtn" class="btn-primary">Calculate Expected Harvest</button>
-                            <button type="button" id="cancelEditBtn" class="btn-secondary hidden">Cancel Edit</button>
+                    <section class="split-grid">
+                        <!-- Left: Prediction Form -->
+                        <div class="card">
+                            <div class="card-head">
+                                <h2>Harvest Estimator</h2>
+                                <p>Enter crop and field parameters to calculate expected output.</p>
+                            </div>
+
+                            <form id="predictionForm">
+                                <div class="field">
+                                    <label for="crop">Crop Variety</label>
+                                    <select id="crop" required>
+                                        <option value="">Loading crops...</option>
+                                    </select>
+                                    <div id="cropSuitabilityHint" class="suitability-hint hidden"></div>
+                                </div>
+
+                                <div class="field-row">
+                                    <div class="field">
+                                        <label for="year">Harvest Year</label>
+                                        <input type="number" id="year" value="2014" min="1990" max="2050" required>
+                                    </div>
+                                    <div class="field">
+                                        <label for="area">Field Area (Hectares)</label>
+                                        <input type="number" id="area" value="2" placeholder="e.g. 2" step="any" min="0.01" required>
+                                    </div>
+                                </div>
+
+                                <button type="button" id="toggleAdvancedBtn" class="ghost-toggle">
+                                    Soil, Fertilizer &amp; Land Details (Optional) +
+                                </button>
+
+                                <div id="advancedFields" class="advanced-panel hidden">
+                                    <div class="field-row">
+                                        <div class="field">
+                                            <label for="nitrogen">Nitrogen (N) Use</label>
+                                            <input type="number" id="nitrogen" value="16949600" step="any" min="0">
+                                        </div>
+                                        <div class="field">
+                                            <label for="phosphate">Phosphate (P₂O₅) Use</label>
+                                            <input type="number" id="phosphate" value="6098900" step="any" min="0">
+                                        </div>
+                                    </div>
+                                    <div class="field-row">
+                                        <div class="field">
+                                            <label for="potash">Potash (K₂O) Use</label>
+                                            <input type="number" id="potash" value="2532900" step="any" min="0">
+                                        </div>
+                                        <div class="field">
+                                            <label for="pesticide">Pesticide Intensity</label>
+                                            <input type="number" id="pesticide" value="0.1" step="any" min="0">
+                                        </div>
+                                    </div>
+                                    <div class="field-row">
+                                        <div class="field">
+                                            <label for="agriLand">Regional Farm Land (1000 ha)</label>
+                                            <input type="number" id="agriLand" value="179728" step="any" min="0">
+                                        </div>
+                                        <div class="field">
+                                            <label for="arableLand">Cultivable Land (1000 ha)</label>
+                                            <input type="number" id="arableLand" value="156422.978" step="any" min="0">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="btn-stack">
+                                    <button type="submit" id="submitBtn" class="btn-primary">Calculate Expected Harvest</button>
+                                    <button type="button" id="cancelEditBtn" class="btn-secondary hidden">Cancel Edit</button>
+                                </div>
+                            </form>
+
+                            <div id="result" class="result-box hidden"></div>
                         </div>
-                    </form>
 
-                    <div id="result" class="result-box hidden"></div>
-                </div>
+                        <!-- Right: Charts -->
+                        <div class="card">
+                            <div class="card-head">
+                                <h2>Yield Analytics</h2>
+                                <p>Visual comparison across your forecasted crops and recent seasons.</p>
+                            </div>
 
-                <!-- Right: Farmer Charts -->
-                <div class="card">
-                    <div class="card-head">
-                        <h2>Crop Yield Comparison</h2>
-                        <p>Compare expected output across your saved crops and seasons.</p>
-                    </div>
+                            <div class="chart-section">
+                                <div class="chart-title">Expected Yield by Crop (kg/ha)</div>
+                                <div class="canvas-wrap">
+                                    <canvas id="cropChart"></canvas>
+                                </div>
+                            </div>
 
-                    <div class="chart-section">
-                        <div class="chart-title">Expected Yield by Crop (kg per Hectare)</div>
-                        <div class="canvas-wrap">
-                            <canvas id="cropChart"></canvas>
+                            <div class="chart-section" style="margin-top: 22px;">
+                                <div class="chart-title">Recent Forecast Trend</div>
+                                <div class="canvas-wrap">
+                                    <canvas id="trendChart"></canvas>
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                    </section>
 
-                    <div class="chart-section" style="margin-top: 22px;">
-                        <div class="chart-title">Your Recent Forecast History</div>
-                        <div class="canvas-wrap">
-                            <canvas id="trendChart"></canvas>
+                    <!-- Farm Logbook Table -->
+                    <section class="card" style="margin-top: 22px;">
+                        <div class="toolbar">
+                            <div>
+                                <h2>Farm Harvest Logbook</h2>
+                                <p class="toolbar-sub">Saved forecasts persisted in SQL database</p>
+                            </div>
+                            <div class="toolbar-actions">
+                                <input type="text" id="historySearch" class="search-box" placeholder="Search crop or year...">
+                                <button type="button" id="exportCsvBtn" class="btn-outline">Export CSV</button>
+                                <button type="button" id="refreshHistoryBtn" class="btn-outline">Refresh</button>
+                                <button type="button" id="clearHistoryBtn" class="btn-danger-outline">Clear All</button>
+                            </div>
                         </div>
-                    </div>
-                </div>
-            </section>
 
-            <!-- Farm Logbook Table -->
-            <section class="card" style="margin-top: 24px;">
-                <div class="toolbar">
-                    <div>
-                        <h2>My Farm Harvest Logbook</h2>
-                        <p class="toolbar-sub">All your saved crop forecasts (Edit, Delete, or Download for your records)</p>
-                    </div>
-                    <div class="toolbar-actions">
-                        <input type="text" id="historySearch" class="search-box" placeholder="Search crop or year...">
-                        <button type="button" id="exportCsvBtn" class="btn-outline">Download CSV</button>
-                        <button type="button" id="refreshHistoryBtn" class="btn-outline">Refresh</button>
-                        <button type="button" id="clearHistoryBtn" class="btn-danger-outline">Clear All</button>
-                    </div>
+                        <div class="table-scroll">
+                            <table id="historyTable">
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>Crop</th>
+                                        <th>Year</th>
+                                        <th>Area (ha)</th>
+                                        <th>Yield (kg/ha)</th>
+                                        <th>Total Harvest (t)</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyBody">
+                                    <tr>
+                                        <td colspan="7" class="empty-cell">Loading your farm logbook...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
                 </div>
 
-                <div class="table-scroll">
-                    <table id="historyTable">
-                        <thead>
-                            <tr>
-                                <th>Date &amp; Time</th>
-                                <th>Crop</th>
-                                <th>Year</th>
-                                <th>Field Area (ha)</th>
-                                <th>Yield (kg/ha)</th>
-                                <th>Total Harvest (Tonnes)</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="historyBody">
-                            <tr>
-                                <td colspan="7" class="empty-cell">Loading your farm logbook...</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <!-- TAB 2: Season & Weather Suitability Guide -->
+                <div id="seasonTab" class="tab-panel hidden">
+                    <section class="card">
+                        <div class="toolbar">
+                            <div>
+                                <h2>Season &amp; Weather Suitability Guide</h2>
+                                <p class="toolbar-sub">Identify which crop suits each growing period and weather condition.</p>
+                            </div>
+                            <div class="toolbar-actions">
+                                <select id="seasonFilter" class="search-box">
+                                    <option value="all">All Seasons</option>
+                                    <option value="Kharif">Kharif (Jun – Oct · Monsoon)</option>
+                                    <option value="Rabi">Rabi (Oct – Mar · Winter)</option>
+                                    <option value="Zaid">Zaid (Mar – Jun · Summer)</option>
+                                    <option value="Perennial">Perennial / Year-Round</option>
+                                </select>
+                                <input type="text" id="seasonSearch" class="search-box" placeholder="Search crop or weather...">
+                            </div>
+                        </div>
+
+                        <div id="seasonCardsGrid" class="season-grid"></div>
+                    </section>
                 </div>
-            </section>
+
+                <!-- TAB 3: What Affects Your Yield? -->
+                <div id="predictorsTab" class="tab-panel hidden">
+                    <section class="card">
+                        <div class="card-head">
+                            <h2>What Affects Your Crop Yield Most?</h2>
+                            <p>36 agricultural and environmental predictors analyzed across 2014–2024 Indian farm records.</p>
+                        </div>
+
+                        <div class="info-grid">
+                            <div class="info-tile">
+                                <h3>1. Crop Variety</h3>
+                                <p>Different crops naturally produce vastly different yields per hectare (e.g., sugarcane and tubers vs. pulses and nuts).</p>
+                            </div>
+                            <div class="info-tile">
+                                <h3>2. Field Size &amp; Land Share</h3>
+                                <p>Harvested area, arable land availability, and regional cropland directly shape total productivity.</p>
+                            </div>
+                            <div class="info-tile">
+                                <h3>3. Nutrient Balance (N · P · K)</h3>
+                                <p>Balanced Nitrogen, Phosphate, and Potash application per hectare maximizes yield sustainably.</p>
+                            </div>
+                            <div class="info-tile">
+                                <h3>4. Season &amp; Crop Protection</h3>
+                                <p>Multi-year seasonal trends and responsible pesticide intensity protect against yield loss.</p>
+                            </div>
+                        </div>
+
+                        <div class="chart-section" style="margin-top: 24px;">
+                            <div class="chart-title">Top Predictors Driving Yield (%)</div>
+                            <div class="canvas-wrap" style="height: 310px;">
+                                <canvas id="featureChart"></canvas>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- TAB 4: Risk & Accuracy -->
+                <div id="errorTab" class="tab-panel hidden">
+                    <section class="split-grid">
+                        <div class="card">
+                            <div class="card-head">
+                                <h2>Regression Algorithm Comparison</h2>
+                                <p>Evaluated on 80/20 train-test split (732 train · 183 test samples).</p>
+                            </div>
+
+                            <div class="table-scroll">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Algorithm</th>
+                                            <th>R² Score</th>
+                                            <th>MAE (kg/ha)</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr class="highlight-row">
+                                            <td><strong>Random Forest</strong></td>
+                                            <td><strong>0.9745</strong></td>
+                                            <td><strong>785.33</strong></td>
+                                            <td><span class="pill-green">Active</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Gradient Boosting</td>
+                                            <td>0.9410</td>
+                                            <td>1,240.50</td>
+                                            <td><span class="pill-muted">Tested</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Decision Tree</td>
+                                            <td>0.9120</td>
+                                            <td>1,580.40</td>
+                                            <td><span class="pill-muted">Tested</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Linear Regression</td>
+                                            <td>0.6420</td>
+                                            <td>4,810.25</td>
+                                            <td><span class="pill-muted">Baseline</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="farmer-tip">
+                                <strong>Planning Tip:</strong> High-tonnage crops such as Sugarcane, Bananas, and Papayas show higher seasonal variance. Keep a wider storage and transport buffer for these crops.
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-head">
+                                <h2>Crops with Greatest Estimation Uncertainty</h2>
+                                <p>Top 10 crop groups ranked by prediction error (MAE in kg/ha).</p>
+                            </div>
+                            <div class="canvas-wrap" style="height: 270px;">
+                                <canvas id="uncertaintyChart"></canvas>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card" style="margin-top: 22px;">
+                        <div class="card-head">
+                            <h2>Crop-by-Crop Error &amp; Risk Breakdown</h2>
+                            <p>Live evaluation from <code>models/model.pkl</code> against historical data.</p>
+                        </div>
+
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Crop</th>
+                                        <th>Seasons</th>
+                                        <th>Typical Yield (kg/ha)</th>
+                                        <th>Avg Error MAE (kg/ha)</th>
+                                        <th>Seasonal Swing (&sigma;)</th>
+                                        <th>Risk Level</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="uncertaintyBody">
+                                    <tr>
+                                        <td colspan="6" class="empty-cell">Loading crop risk guide...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+            </main>
+
+            <footer class="footer">
+                <span>&copy; 2026 Rythu Siri · Agricultural Yield Intelligence Platform</span>
+                <span>JavaScript · FastAPI · Scikit-Learn · SQL · Mentor: Sowjanya G</span>
+            </footer>
         </div>
+    </div>
 
-        <!-- TAB 2: Season & Weather Suitability Guide -->
-        <div id="seasonTab" class="tab-panel hidden">
-            <section class="card">
-                <div class="toolbar">
-                    <div>
-                        <h2>Season &amp; Weather Suitability Guide</h2>
-                        <p class="toolbar-sub">Find which crop suits each growing season and weather condition in India.</p>
-                    </div>
-                    <div class="toolbar-actions">
-                        <select id="seasonFilter" class="search-box">
-                            <option value="all">All Seasons</option>
-                            <option value="Kharif">Kharif (Jun – Oct · Monsoon)</option>
-                            <option value="Rabi">Rabi (Oct – Mar · Winter)</option>
-                            <option value="Zaid">Zaid (Mar – Jun · Summer)</option>
-                            <option value="Perennial">Perennial / Year-Round</option>
-                        </select>
-                        <input type="text" id="seasonSearch" class="search-box" placeholder="Search crop or weather...">
-                    </div>
-                </div>
+    <!-- In-App Toast Notification -->
+    <div id="toastContainer" class="toast-container"></div>
 
-                <div id="seasonCardsGrid" class="season-grid"></div>
-            </section>
+    <!-- Custom Confirmation Modal -->
+    <div id="confirmModal" class="confirm-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="confirm-card">
+            <h3 id="confirmTitle">Confirm Action</h3>
+            <p id="confirmMessage">Are you sure you want to proceed?</p>
+            <div class="confirm-actions">
+                <button type="button" id="confirmCancelBtn" class="btn-outline">Cancel</button>
+                <button type="button" id="confirmOkBtn" class="btn-danger-solid">Confirm</button>
+            </div>
         </div>
+    </div>
 
-        <!-- TAB 3: What Affects Your Yield? -->
-        <div id="predictorsTab" class="tab-panel hidden">
-            <section class="card">
-                <div class="card-head">
-                    <h2>What Affects Your Crop Yield Most?</h2>
-                    <p>Based on historical Indian agricultural data (2014–2024), these four farm factors drive harvest output.</p>
-                </div>
-
-                <div class="info-grid">
-                    <div class="info-tile">
-                        <h3>1. Crop Variety Chosen</h3>
-                        <p>Different crops naturally produce vastly different weights per hectare (e.g., sugarcane and potatoes vs. pulses and nuts).</p>
-                    </div>
-                    <div class="info-tile">
-                        <h3>2. Field Size &amp; Land Quality</h3>
-                        <p>Total harvested area, arable land availability, and regional cropland share directly shape farm productivity.</p>
-                    </div>
-                    <div class="info-tile">
-                        <h3>3. Fertilizer Balance (N · P · K)</h3>
-                        <p>Balanced Nitrogen, Phosphate, and Potash application per hectare helps maximize yield without waste.</p>
-                    </div>
-                    <div class="info-tile">
-                        <h3>4. Season &amp; Crop Protection</h3>
-                        <p>Year-to-year seasonal shifts and responsible pesticide usage protect crops from yield loss.</p>
-                    </div>
-                </div>
-
-                <div class="chart-section" style="margin-top: 24px;">
-                    <div class="chart-title">Top Factors Influencing Crop Yield (%)</div>
-                    <div class="canvas-wrap" style="height: 310px;">
-                        <canvas id="featureChart"></canvas>
-                    </div>
-                </div>
-            </section>
-        </div>
-
-        <!-- TAB 3: Crop Risk & Reliability Guide -->
-        <div id="errorTab" class="tab-panel hidden">
-            <section class="split-grid">
-                <div class="card">
-                    <div class="card-head">
-                        <h2>Forecast Reliability &amp; Model Comparison</h2>
-                        <p>We tested 4 forecasting methods on historical farm records to pick the most reliable one for farmers.</p>
-                    </div>
-
-                    <div class="table-scroll">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Forecasting Method</th>
-                                    <th>Accuracy (R²)</th>
-                                    <th>Avg Error (kg/ha)</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="highlight-row">
-                                    <td><strong>Random Forest</strong></td>
-                                    <td><strong>97.5%</strong></td>
-                                    <td><strong>785 kg/ha</strong></td>
-                                    <td><span class="pill-green">Active</span></td>
-                                </tr>
-                                <tr>
-                                    <td>Gradient Boosting</td>
-                                    <td>94.1%</td>
-                                    <td>1,241 kg/ha</td>
-                                    <td><span class="pill-muted">Tested</span></td>
-                                </tr>
-                                <tr>
-                                    <td>Decision Tree</td>
-                                    <td>91.2%</td>
-                                    <td>1,580 kg/ha</td>
-                                    <td><span class="pill-muted">Tested</span></td>
-                                </tr>
-                                <tr>
-                                    <td>Simple Linear Trend</td>
-                                    <td>64.2%</td>
-                                    <td>4,810 kg/ha</td>
-                                    <td><span class="pill-muted">Baseline</span></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="farmer-tip">
-                        <strong>Farmer Takeaway:</strong> High-volume crops like Sugarcane, Bananas, and Papayas naturally swing more between seasons. Keep a wider buffer when planning storage or transport for these crops.
-                    </div>
-                </div>
-
-                <div class="card">
-                    <div class="card-head">
-                        <h2>Crops with Highest Yield Variability</h2>
-                        <p>Crops where seasonal weather and soil changes cause the largest yield swings (kg/ha).</p>
-                    </div>
-                    <div class="canvas-wrap" style="height: 270px;">
-                        <canvas id="uncertaintyChart"></canvas>
-                    </div>
-                </div>
-            </section>
-
-            <section class="card" style="margin-top: 24px;">
-                <div class="card-head">
-                    <h2>Crop-by-Crop Risk &amp; Variability Guide</h2>
-                    <p>Helps farmers understand which crops have steady yields vs. higher seasonal uncertainty.</p>
-                </div>
-
-                <div class="table-scroll">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Crop</th>
-                                <th>Historical Seasons</th>
-                                <th>Typical Yield (kg/ha)</th>
-                                <th>Avg Forecast Variation (kg/ha)</th>
-                                <th>Seasonal Swing (&sigma;)</th>
-                                <th>Planning Risk</th>
-                            </tr>
-                        </thead>
-                        <tbody id="uncertaintyBody">
-                            <tr>
-                                <td colspan="6" class="empty-cell">Loading crop risk guide...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </div>
-
-    </main>
-
-    <footer class="footer">
-        <p>KisanYield · Agricultural Yield Prediction &amp; Farmer Planning Tool · Mentor: Sowjanya G</p>
-    </footer>
-
-    <!-- Farmer Login / Register Gate (Shown first until signed in) -->
+    <!-- Split-Screen Farmer Login / Register Gate -->
     <div id="authModal" class="auth-screen">
-        <div class="modal-card">
-            <div class="auth-brand">
-                <div class="brand-mark">🌾 KisanYield</div>
-                <p class="modal-sub">Sign in or create a farmer account to access your Harvest Planner &amp; MySQL Logbook.</p>
+        <div class="auth-split">
+            <!-- Left Visual Showcase -->
+            <div class="auth-showcase">
+                <div class="auth-showcase-inner">
+                    <div class="sidebar-brand" style="padding: 0; border: none; margin-bottom: 24px;">
+                        <div class="logo-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                        </div>
+                        <div>
+                            <div class="logo-title">Rythu Siri</div>
+                            <div class="logo-sub">Harvest Intelligence</div>
+                        </div>
+                    </div>
+
+                    <h2>Precision Crop Yield Intelligence for Every Farmer</h2>
+                    <p>Plan your season with confidence using 10+ years of agricultural &amp; environmental data.</p>
+
+                    <ul class="auth-features">
+                        <li>84 Indian crops with seasonal &amp; weather suitability</li>
+                        <li>95% confidence intervals for harvest &amp; storage planning</li>
+                        <li>Private Farm Harvest Logbook with CSV &amp; PDF reports</li>
+                    </ul>
+                </div>
             </div>
 
-            <div class="auth-tabs">
-                <button type="button" id="tabSignIn" class="auth-tab active">Sign In</button>
-                <button type="button" id="tabRegister" class="auth-tab">Create Account</button>
-            </div>
+            <!-- Right Form Panel -->
+            <div class="auth-panel">
+                <div class="auth-form-wrap">
+                    <h3 id="authTitle">Welcome Back</h3>
+                    <p class="modal-sub">Sign in or create a farmer account to access your dashboard.</p>
 
-            <form id="authForm">
-                <div id="authNameGroup" class="field hidden">
-                    <label for="authName">Farmer Name</label>
-                    <input type="text" id="authName" placeholder="e.g. Ramesh Kumar">
+                    <div class="auth-tabs">
+                        <button type="button" id="tabSignIn" class="auth-tab active">Sign In</button>
+                        <button type="button" id="tabRegister" class="auth-tab">Create Account</button>
+                    </div>
+
+                    <form id="authForm">
+                        <div id="authNameGroup" class="field hidden">
+                            <label for="authName">Farmer Name</label>
+                            <input type="text" id="authName" placeholder="e.g. Ramesh Kumar">
+                        </div>
+                        <div class="field">
+                            <label for="authIdentifier">Phone Number or Email</label>
+                            <input type="text" id="authIdentifier" placeholder="Enter phone or email" required>
+                        </div>
+                        <div class="field">
+                            <label for="authPassword">Password</label>
+                            <input type="password" id="authPassword" placeholder="Enter password" required>
+                        </div>
+                        <div id="authError" class="auth-error hidden"></div>
+                        <button type="submit" id="authSubmitBtn" class="btn-primary">Sign In</button>
+                    </form>
                 </div>
-                <div class="field">
-                    <label for="authIdentifier">Phone Number or Email</label>
-                    <input type="text" id="authIdentifier" placeholder="Enter phone or email" required>
-                </div>
-                <div class="field">
-                    <label for="authPassword">Password</label>
-                    <input type="password" id="authPassword" placeholder="Enter password" required>
-                </div>
-                <div id="authError" class="auth-error hidden"></div>
-                <button type="submit" id="authSubmitBtn" class="btn-primary">Sign In</button>
-            </form>
+            </div>
         </div>
     </div>
 

@@ -342,8 +342,10 @@ form.addEventListener("submit", async function(event) {
                 ${ciHtml}
             </div>
             ${data.id ? `<div class="db-saved-notice">✓ ${actionLabel} (Record #${data.id})</div>` : ""}
+            <button type="button" class="btn-outline print-btn" onclick="window.print()">Print / Save PDF Report</button>
         `, "success");
 
+        showToast(isUpdating ? "Forecast updated in your logbook." : "Forecast saved to your logbook.");
         exitEditMode();
         loadHistory();
     } catch (error) {
@@ -539,6 +541,52 @@ function exportHistoryToCSV() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    showToast("Farm logbook exported as CSV.");
+}
+
+// --- In-App Toast & Confirmation Modal ---
+function showToast(message, type = "success") {
+    const container = document.getElementById("toastContainer");
+    if (!container) return;
+    const toast = document.createElement("div");
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.remove();
+    }, 3200);
+}
+
+function showConfirmDialog(title, message) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById("confirmModal");
+        const titleEl = document.getElementById("confirmTitle");
+        const msgEl = document.getElementById("confirmMessage");
+        const cancelBtn = document.getElementById("confirmCancelBtn");
+        const okBtn = document.getElementById("confirmOkBtn");
+
+        if (!modal || !cancelBtn || !okBtn) {
+            resolve(window.confirm(message));
+            return;
+        }
+
+        if (titleEl) titleEl.textContent = title;
+        if (msgEl) msgEl.textContent = message;
+        modal.classList.remove("hidden");
+
+        function cleanup(result) {
+            modal.classList.add("hidden");
+            cancelBtn.removeEventListener("click", onCancel);
+            okBtn.removeEventListener("click", onOk);
+            resolve(result);
+        }
+
+        function onCancel() { cleanup(false); }
+        function onOk() { cleanup(true); }
+
+        cancelBtn.addEventListener("click", onCancel);
+        okBtn.addEventListener("click", onOk);
+    });
 }
 
 // --- DELETE Single & Clear All ---
@@ -550,15 +598,20 @@ async function deleteRecord(id) {
         });
         if (!response.ok) throw new Error("Delete failed");
         if (editingId === id) exitEditMode();
+        showToast(`Record #${id} deleted.`);
         loadHistory();
     } catch (err) {
         console.error(err);
-        showResult(`Failed to delete record #${id}.`, "error");
+        showToast(`Failed to delete record #${id}.`, "error");
     }
 }
 
 async function clearAllHistory() {
-    if (!confirm("Delete all stored predictions from your farm logbook?")) return;
+    const confirmed = await showConfirmDialog(
+        "Clear Farm Logbook",
+        "Are you sure you want to delete all saved crop forecasts from your logbook?"
+    );
+    if (!confirmed) return;
     try {
         const response = await fetch(`${API_BASE}/history`, {
             method: "DELETE",
@@ -566,10 +619,11 @@ async function clearAllHistory() {
         });
         if (!response.ok) throw new Error("Clear failed");
         exitEditMode();
+        showToast("All records cleared from your logbook.");
         loadHistory();
     } catch (err) {
         console.error(err);
-        showResult("Failed to clear database history.", "error");
+        showToast("Failed to clear database history.", "error");
     }
 }
 
@@ -607,6 +661,8 @@ let authMode = "login";
 function setAuthMode(mode) {
     authMode = mode;
     const isReg = mode === "register";
+    const authTitleEl = document.getElementById("authTitle");
+    if (authTitleEl) authTitleEl.textContent = isReg ? "Create Farmer Account" : "Welcome Back";
     if (tabSignIn) tabSignIn.classList.toggle("active", !isReg);
     if (tabRegister) tabRegister.classList.toggle("active", isReg);
     if (authNameGroup) authNameGroup.classList.toggle("hidden", !isReg);
