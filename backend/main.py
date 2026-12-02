@@ -250,6 +250,11 @@ def serve_js():
     return FileResponse(FRONTEND_DIR / "script.js", media_type="application/javascript")
 
 
+@app.get("/hero-bg.jpg", include_in_schema=False)
+def serve_hero_bg():
+    return FileResponse(FRONTEND_DIR / "hero-bg.jpg", media_type="image/jpeg")
+
+
 # Health Check endpoint
 @app.get("/health")
 def health_check():

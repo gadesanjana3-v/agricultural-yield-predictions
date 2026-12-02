@@ -194,10 +194,10 @@ body {
 
 /* CropProphet-style Hero Banner */
 .hero-banner {
-    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    background: linear-gradient(135deg, rgba(15, 28, 46, 0.78) 0%, rgba(19, 37, 59, 0.84) 100%), url("hero-bg.jpg") center / cover no-repeat;
     color: #ffffff;
     border-bottom: 3px solid var(--primary);
-    padding: 30px 24px;
+    padding: 34px 24px;
 }
 
 .hero-inner {
@@ -267,7 +267,7 @@ body {
 .auth-screen {
     position: fixed;
     inset: 0;
-    background: linear-gradient(145deg, #0b1524 0%, #13253b 100%);
+    background: linear-gradient(145deg, rgba(11, 21, 36, 0.72) 0%, rgba(15, 28, 46, 0.80) 100%), url("hero-bg.jpg") center / cover no-repeat;
     display: flex;
     align-items: center;
     justify-content: center;
