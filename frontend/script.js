@@ -139,6 +139,7 @@ async function loadCrops() {
         }
 
         cropSelect.value = "Rice";
+        updateCropSuitabilityHint();
     } catch (err) {
         console.warn("Could not load crops dynamically from backend, using default list:", err);
         cropSelect.innerHTML = `
@@ -147,6 +148,7 @@ async function loadCrops() {
             <option value="Wheat">Wheat</option>
             <option value="Maize (corn)">Maize (corn)</option>
         `;
+        updateCropSuitabilityHint();
     }
 }
 
@@ -692,7 +694,115 @@ if (authForm) {
     });
 }
 
+// --- Season & Weather Suitability Guide ---
+const CROP_SUITABILITY_DB = [
+    { crop: "Rice", season: "Kharif", period: "June – October (Monsoon)", weather: "Hot & Humid (20°C – 35°C)", rainfall: "High (100 – 200 cm)", soil: "Clayey / Alluvial Loam" },
+    { crop: "Wheat", season: "Rabi", period: "November – April (Winter)", weather: "Cool & Dry (10°C – 25°C)", rainfall: "Moderate (50 – 75 cm)", soil: "Well-drained Loam" },
+    { crop: "Maize (corn)", season: "Kharif", period: "June – September", weather: "Warm & Sunny (21°C – 27°C)", rainfall: "Moderate (50 – 100 cm)", soil: "Alluvial / Red Loam" },
+    { crop: "Barley", season: "Rabi", period: "October – March", weather: "Cool & Dry (12°C – 22°C)", rainfall: "Low–Moderate (40 – 60 cm)", soil: "Sandy Loam" },
+    { crop: "Sorghum", season: "Kharif", period: "June – October", weather: "Warm & Semi-Arid (25°C – 32°C)", rainfall: "Low–Moderate (40 – 75 cm)", soil: "Black / Clay Loam" },
+    { crop: "Millet", season: "Kharif", period: "June – September", weather: "Hot & Dry (25°C – 35°C)", rainfall: "Low (35 – 50 cm)", soil: "Sandy / Light Loam" },
+    { crop: "Chick peas, dry", season: "Rabi", period: "October – March", weather: "Cool & Mild (15°C – 25°C)", rainfall: "Low (40 – 60 cm)", soil: "Sandy to Clay Loam" },
+    { crop: "Lentils, dry", season: "Rabi", period: "October – March", weather: "Cool & Dry (15°C – 24°C)", rainfall: "Low (35 – 50 cm)", soil: "Light Loam" },
+    { crop: "Pigeon peas, dry", season: "Kharif", period: "June – December", weather: "Warm & Moist (20°C – 30°C)", rainfall: "Moderate (60 – 100 cm)", soil: "Well-drained Loam" },
+    { crop: "Soya beans", season: "Kharif", period: "June – October", weather: "Warm & Humid (22°C – 30°C)", rainfall: "Moderate (60 – 90 cm)", soil: "Fertile Loamy Soil" },
+    { crop: "Groundnuts, excluding shelled", season: "Kharif", period: "June – October", weather: "Warm & Sunny (25°C – 30°C)", rainfall: "Moderate (50 – 75 cm)", soil: "Sandy Loam" },
+    { crop: "Sesame seed", season: "Kharif", period: "June – September", weather: "Warm & Dry (25°C – 35°C)", rainfall: "Low–Moderate (40 – 65 cm)", soil: "Light Sandy Loam" },
+    { crop: "Sunflower seed", season: "Zaid", period: "February – May", weather: "Warm & Bright Sun (20°C – 30°C)", rainfall: "Low–Moderate (40 – 60 cm)", soil: "Deep Loam" },
+    { crop: "Rape or colza seed", season: "Rabi", period: "October – February", weather: "Cool & Clear (10°C – 25°C)", rainfall: "Low (30 – 50 cm)", soil: "Sandy Loam" },
+    { crop: "Seed cotton, unginned", season: "Kharif", period: "May – November", weather: "Hot & Sunny (21°C – 35°C)", rainfall: "Moderate (55 – 100 cm)", soil: "Black Cotton Soil" },
+    { crop: "Sugar cane", season: "Perennial", period: "Year-Round (10 – 14 Months)", weather: "Hot & Humid (21°C – 32°C)", rainfall: "High (100 – 150 cm)", soil: "Deep Rich Loam" },
+    { crop: "Potatoes", season: "Rabi", period: "October – February", weather: "Cool & Frost-Free (15°C – 22°C)", rainfall: "Moderate (50 – 75 cm)", soil: "Loose Sandy Loam" },
+    { crop: "Tomatoes", season: "Rabi", period: "September – February", weather: "Mild & Dry (18°C – 27°C)", rainfall: "Moderate (60 – 80 cm)", soil: "Well-drained Loam" },
+    { crop: "Onions and shallots, dry (excluding dehydrated)", season: "Rabi", period: "November – March", weather: "Mild Cool to Warm (13°C – 28°C)", rainfall: "Low–Moderate (40 – 60 cm)", soil: "Friable Loam" },
+    { crop: "Watermelons", season: "Zaid", period: "February – June (Summer)", weather: "Hot & Dry (24°C – 35°C)", rainfall: "Low (30 – 50 cm)", soil: "Riverbed / Sandy Loam" },
+    { crop: "Cucumbers and gherkins", season: "Zaid", period: "February – May (Summer)", weather: "Warm & Sunny (20°C – 32°C)", rainfall: "Moderate (50 – 75 cm)", soil: "Sandy Loam" },
+    { crop: "Okra", season: "Zaid", period: "February – June / Kharif", weather: "Warm & Humid (22°C – 35°C)", rainfall: "Moderate (60 – 100 cm)", soil: "Well-drained Loam" },
+    { crop: "Bananas", season: "Perennial", period: "Year-Round", weather: "Warm Tropical (20°C – 35°C)", rainfall: "High (120 – 200 cm)", soil: "Rich Alluvial Loam" },
+    { crop: "Mangoes, guavas and mangosteens", season: "Perennial", period: "Fruiting: March – July", weather: "Tropical & Subtropical (24°C – 32°C)", rainfall: "Moderate (75 – 150 cm)", soil: "Deep Alluvial Soil" },
+    { crop: "Apples", season: "Perennial", period: "Harvest: August – October", weather: "Temperate Cool (7°C – 21°C)", rainfall: "Moderate (100 – 125 cm)", soil: "Hilly Loamy Soil" },
+    { crop: "Tea leaves", season: "Perennial", period: "Year-Round (March – Nov Flush)", weather: "Cool, Misty & Humid (18°C – 28°C)", rainfall: "Very High (150 – 250 cm)", soil: "Acidic Hill Slopes" },
+    { crop: "Coffee, green", season: "Perennial", period: "Harvest: Nov – Feb", weather: "Mild Shade & Humid (15°C – 25°C)", rainfall: "High (150 – 200 cm)", soil: "Rich Forest Loam" }
+];
+
+function getSuitability(cropName) {
+    const exact = CROP_SUITABILITY_DB.find(item => item.crop.toLowerCase() === String(cropName).toLowerCase());
+    if (exact) return exact;
+
+    const lower = String(cropName).toLowerCase();
+    if (lower.includes("melon") || lower.includes("pumpkin") || lower.includes("gourd")) {
+        return { crop: cropName, season: "Zaid", period: "March – June (Summer)", weather: "Warm & Sunny (24°C – 34°C)", rainfall: "Low–Moderate", soil: "Sandy Loam" };
+    }
+    if (lower.includes("apple") || lower.includes("pear") || lower.includes("plum") || lower.includes("cherri") || lower.includes("apricot") || lower.includes("peach")) {
+        return { crop: cropName, season: "Perennial", period: "Summer – Autumn Harvest", weather: "Cool Temperate (10°C – 24°C)", rainfall: "Moderate (80 – 120 cm)", soil: "Well-drained Hill Loam" };
+    }
+    if (lower.includes("peas") || lower.includes("cabbage") || lower.includes("carrot") || lower.includes("lettuce") || lower.includes("cauliflower") || lower.includes("garlic")) {
+        return { crop: cropName, season: "Rabi", period: "October – March (Winter)", weather: "Cool & Mild (12°C – 24°C)", rainfall: "Moderate", soil: "Fertile Loam" };
+    }
+    return { crop: cropName, season: "Kharif", period: "June – October (or Regional Season)", weather: "Warm & Moderate (20°C – 32°C)", rainfall: "Moderate (60 – 110 cm)", soil: "Well-drained Loam" };
+}
+
+function updateCropSuitabilityHint() {
+    const hintEl = document.getElementById("cropSuitabilityHint");
+    if (!hintEl || !cropSelect) return;
+    const cropName = cropSelect.value;
+    if (!cropName) {
+        hintEl.classList.add("hidden");
+        return;
+    }
+    const info = getSuitability(cropName);
+    hintEl.innerHTML = `
+        <strong>Best Time:</strong> ${info.season} (${info.period})<br>
+        <strong>Suitable Weather:</strong> ${info.weather} &middot; <strong>Rainfall:</strong> ${info.rainfall} &middot; <strong>Soil:</strong> ${info.soil}
+    `;
+    hintEl.classList.remove("hidden");
+}
+
+function renderSeasonGuide() {
+    const grid = document.getElementById("seasonCardsGrid");
+    if (!grid) return;
+    const seasonFilter = document.getElementById("seasonFilter")?.value || "all";
+    const query = (document.getElementById("seasonSearch")?.value || "").trim().toLowerCase();
+
+    const filtered = CROP_SUITABILITY_DB.filter(item => {
+        const matchesSeason = seasonFilter === "all" || item.season === seasonFilter;
+        const matchesQuery = !query ||
+            item.crop.toLowerCase().includes(query) ||
+            item.weather.toLowerCase().includes(query) ||
+            item.period.toLowerCase().includes(query) ||
+            item.soil.toLowerCase().includes(query);
+        return matchesSeason && matchesQuery;
+    });
+
+    if (filtered.length === 0) {
+        grid.innerHTML = `<p class="empty-cell" style="grid-column: 1 / -1;">No matching crops found for this season or weather filter.</p>`;
+        return;
+    }
+
+    grid.innerHTML = filtered.map(item => `
+        <div class="season-card">
+            <div class="season-card-head">
+                <h3>${item.crop}</h3>
+                <span class="season-badge">${item.season}</span>
+            </div>
+            <div class="season-meta"><strong>Time Period:</strong> ${item.period}</div>
+            <div class="season-meta"><strong>Weather:</strong> ${item.weather}</div>
+            <div class="season-meta"><strong>Rainfall:</strong> ${item.rainfall}</div>
+            <div class="season-meta"><strong>Soil:</strong> ${item.soil}</div>
+        </div>
+    `).join("");
+}
+
+if (cropSelect) {
+    cropSelect.addEventListener("change", updateCropSuitabilityHint);
+}
+const seasonFilterEl = document.getElementById("seasonFilter");
+const seasonSearchEl = document.getElementById("seasonSearch");
+if (seasonFilterEl) seasonFilterEl.addEventListener("change", renderSeasonGuide);
+if (seasonSearchEl) seasonSearchEl.addEventListener("input", renderSeasonGuide);
+
 // Initialize
+renderSeasonGuide();
 updateAuthGate();
 if (authToken && currentUser) {
     loadCrops();

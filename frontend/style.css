@@ -851,6 +851,68 @@ tr:hover td {
     font-weight: 600;
 }
 
+/* Season & Weather Suitability */
+.suitability-hint {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    font-size: 12.5px;
+    color: var(--text);
+    line-height: 1.5;
+}
+
+.season-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.season-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--primary);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.season-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.season-card h3 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.season-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--navy);
+    color: #fff;
+    white-space: nowrap;
+}
+
+.season-meta {
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.season-meta strong {
+    color: var(--text);
+}
+
 .footer {
     background: var(--navy);
     color: #9fb3c8;
@@ -861,7 +923,7 @@ tr:hover td {
 }
 
 @media (max-width: 900px) {
-    .metrics-strip, .info-grid {
+    .metrics-strip, .info-grid, .season-grid {
         grid-template-columns: repeat(2, 1fr);
     }
     .split-grid {
@@ -870,7 +932,7 @@ tr:hover td {
 }
 
 @media (max-width: 550px) {
-    .metrics-strip, .info-grid, .field-row {
+    .metrics-strip, .info-grid, .field-row, .season-grid {
         grid-template-columns: 1fr;
     }
     .search-box {

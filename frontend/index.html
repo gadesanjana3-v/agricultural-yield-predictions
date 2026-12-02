@@ -89,6 +89,7 @@
         <div class="tabs-wrapper">
             <nav class="tab-bar" role="tablist">
                 <button type="button" class="tab-btn active" data-tab="predictorTab">🌾 Harvest Forecast &amp; Logbook</button>
+                <button type="button" class="tab-btn" data-tab="seasonTab">🌦️ Season &amp; Weather Guide</button>
                 <button type="button" class="tab-btn" data-tab="predictorsTab">🌱 What Affects Your Yield?</button>
                 <button type="button" class="tab-btn" data-tab="errorTab">⚠️ Crop Risk &amp; Reliability Guide</button>
             </nav>
@@ -110,6 +111,7 @@
                             <select id="crop" required>
                                 <option value="">Loading crops...</option>
                             </select>
+                            <div id="cropSuitabilityHint" class="suitability-hint hidden"></div>
                         </div>
 
                         <div class="field-row">
@@ -230,7 +232,31 @@
             </section>
         </div>
 
-        <!-- TAB 2: What Affects Your Yield? -->
+        <!-- TAB 2: Season & Weather Suitability Guide -->
+        <div id="seasonTab" class="tab-panel hidden">
+            <section class="card">
+                <div class="toolbar">
+                    <div>
+                        <h2>Season &amp; Weather Suitability Guide</h2>
+                        <p class="toolbar-sub">Find which crop suits each growing season and weather condition in India.</p>
+                    </div>
+                    <div class="toolbar-actions">
+                        <select id="seasonFilter" class="search-box">
+                            <option value="all">All Seasons</option>
+                            <option value="Kharif">Kharif (Jun – Oct · Monsoon)</option>
+                            <option value="Rabi">Rabi (Oct – Mar · Winter)</option>
+                            <option value="Zaid">Zaid (Mar – Jun · Summer)</option>
+                            <option value="Perennial">Perennial / Year-Round</option>
+                        </select>
+                        <input type="text" id="seasonSearch" class="search-box" placeholder="Search crop or weather...">
+                    </div>
+                </div>
+
+                <div id="seasonCardsGrid" class="season-grid"></div>
+            </section>
+        </div>
+
+        <!-- TAB 3: What Affects Your Yield? -->
         <div id="predictorsTab" class="tab-panel hidden">
             <section class="card">
                 <div class="card-head">
