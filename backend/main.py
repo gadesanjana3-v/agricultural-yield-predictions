@@ -1,8 +1,10 @@
-from fastapi import FastAPI, HTTPException, Body
+from fastapi import FastAPI, HTTPException, Body, Header
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from typing import Optional
 import pandas as pd
+import numpy as np
 import joblib
 import json
 from pathlib import Path
@@ -18,6 +20,10 @@ try:
         delete_prediction,
         clear_history,
         is_db_configured,
+        register_user,
+        login_user,
+        get_user_by_token,
+        logout_token,
     )
 except ImportError:
     from database import (
@@ -29,6 +35,10 @@ except ImportError:
         delete_prediction,
         clear_history,
         is_db_configured,
+        register_user,
+        login_user,
+        get_user_by_token,
+        logout_token,
     )
 
 # Directory paths
@@ -36,11 +46,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 MODEL_PATH = BASE_DIR / "models" / "model.pkl"
 CROPS_JSON_PATH = Path(__file__).resolve().parent / "crops.json"
 FRONTEND_DIR = BASE_DIR / "frontend"
+DATA_PATH = BASE_DIR / "data" / "processed" / "cleaned_data.csv"
 
 # Global variables for model and features
 model = None
 features = []
 crop_names = []
+analytics_cache = None
 
 
 def load_ml_model():
@@ -278,7 +290,7 @@ def get_crops():
 
 
 def _run_prediction(data: CropData):
-    """Validate input, run ML model prediction, and return (rounded_yield, total_tonnes)."""
+    """Validate input, run ML model prediction, and return (rounded_yield, total_tonnes, uncertainty)."""
     if model is None:
         raise HTTPException(status_code=500, detail="ML model is not loaded.")
 
@@ -304,20 +316,103 @@ def _run_prediction(data: CropData):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Model prediction failed: {str(e)}")
 
+    # Compute 95% confidence interval & tree variance across RandomForest estimators
+    std_err = 0.0
+    try:
+        preprocessor = model.named_steps.get("preprocessor")
+        regressor = model.named_steps.get("regressor")
+        if preprocessor is not None and regressor is not None and hasattr(regressor, "estimators_"):
+            X_transformed = preprocessor.transform(input_df)
+            tree_preds = np.array([tree.predict(X_transformed)[0] for tree in regressor.estimators_])
+            std_err = float(np.std(tree_preds))
+    except Exception:
+        std_err = 0.0
+
+    ci_margin = round(1.96 * std_err, 2)
+    uncertainty = {
+        "std_dev": round(std_err, 2),
+        "margin_95": ci_margin,
+        "lower_95": round(max(0.0, predicted_yield - ci_margin), 2),
+        "upper_95": round(predicted_yield + ci_margin, 2)
+    }
+
     rounded_yield = round(predicted_yield, 2)
     total_tonnes = round((predicted_yield * data.crop_area_harvested) / 1000.0, 2)
-    return rounded_yield, total_tonnes
+    return rounded_yield, total_tonnes, uncertainty
 
 
-# CREATE: Predict crop yield and store in PostgreSQL
+def _get_current_user(authorization: Optional[str]):
+    """Extract authenticated farmer from Authorization: Bearer <token> header."""
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token = authorization.split(" ", 1)[1].strip()
+    try:
+        return get_user_by_token(token)
+    except Exception:
+        return None
+
+
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120, example="Suresh Patel")
+    identifier: str = Field(..., min_length=3, max_length=120, example="suresh@farm.in")
+    password: str = Field(..., min_length=4, max_length=120, example="secret123")
+
+
+class LoginRequest(BaseModel):
+    identifier: str = Field(..., example="farmer@kisanyield.in")
+    password: str = Field(..., example="farmer123")
+
+
+@app.post("/auth/register")
+def auth_register(payload: RegisterRequest):
+    if not is_db_configured():
+        raise HTTPException(status_code=503, detail="MySQL database is not configured.")
+    try:
+        return register_user(payload.name, payload.identifier, payload.password)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Registration failed: {str(e)}")
+
+
+@app.post("/auth/login")
+def auth_login(payload: LoginRequest):
+    if not is_db_configured():
+        raise HTTPException(status_code=503, detail="MySQL database is not configured.")
+    res = login_user(payload.identifier, payload.password)
+    if not res:
+        raise HTTPException(status_code=401, detail="Invalid phone/email or password.")
+    return res
+
+
+@app.post("/auth/logout")
+def auth_logout(authorization: Optional[str] = Header(default=None)):
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+        logout_token(token)
+    return {"message": "Logged out."}
+
+
+@app.get("/auth/me")
+def auth_me(authorization: Optional[str] = Header(default=None)):
+    user = _get_current_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    return {"user": user}
+
+
+# CREATE: Predict crop yield and store in MySQL
 @app.post("/predict")
 def predict(
     data: CropData = Body(
         ...,
         openapi_examples=SAMPLE_PRESETS
-    )
+    ),
+    authorization: Optional[str] = Header(default=None),
 ):
-    rounded_yield, total_tonnes = _run_prediction(data)
+    rounded_yield, total_tonnes, uncertainty = _run_prediction(data)
+    user = _get_current_user(authorization)
+    user_id = user["id"] if user else None
 
     record_id = None
     try:
@@ -327,9 +422,10 @@ def predict(
             area=data.crop_area_harvested,
             predicted_yield=rounded_yield,
             total_tonnes=total_tonnes,
+            user_id=user_id,
         )
     except Exception as e:
-        print(f"Warning: Could not save prediction to PostgreSQL: {e}")
+        print(f"Warning: Could not save prediction to MySQL: {e}")
 
     return {
         "id": record_id,
@@ -338,15 +434,33 @@ def predict(
         "crop_area_harvested": data.crop_area_harvested,
         "predicted_yield": rounded_yield,
         "yield_unit": "kg/ha",
-        "estimated_total_production_tonnes": total_tonnes
+        "estimated_total_production_tonnes": total_tonnes,
+        "uncertainty": uncertainty
     }
 
 
-# READ (All): Retrieve stored prediction history from PostgreSQL
+# SIMULATE: What-If sensitivity prediction without saving to database
+@app.post("/simulate")
+def simulate(data: CropData):
+    rounded_yield, total_tonnes, uncertainty = _run_prediction(data)
+    return {
+        "crop": data.crop,
+        "year": data.year,
+        "crop_area_harvested": data.crop_area_harvested,
+        "predicted_yield": rounded_yield,
+        "yield_unit": "kg/ha",
+        "estimated_total_production_tonnes": total_tonnes,
+        "uncertainty": uncertainty
+    }
+
+
+# READ (All): Retrieve stored prediction history from MySQL
 @app.get("/history")
-def history(limit: int = 50):
+def history(limit: int = 50, authorization: Optional[str] = Header(default=None)):
     try:
-        records = get_history(limit=limit)
+        user = _get_current_user(authorization)
+        user_id = user["id"] if user else None
+        records = get_history(limit=limit, user_id=user_id)
         return {
             "total": len(records),
             "history": records
@@ -375,9 +489,12 @@ def update_history_record(
     data: CropData = Body(
         ...,
         openapi_examples=SAMPLE_PRESETS
-    )
+    ),
+    authorization: Optional[str] = Header(default=None),
 ):
-    rounded_yield, total_tonnes = _run_prediction(data)
+    rounded_yield, total_tonnes, _ = _run_prediction(data)
+    user = _get_current_user(authorization)
+    user_id = user["id"] if user else None
 
     try:
         updated = update_prediction(
@@ -387,6 +504,7 @@ def update_history_record(
             area=data.crop_area_harvested,
             predicted_yield=rounded_yield,
             total_tonnes=total_tonnes,
+            user_id=user_id,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to update record: {str(e)}")
@@ -398,9 +516,11 @@ def update_history_record(
 
 # DELETE (Single): Delete one prediction record by ID
 @app.delete("/history/{record_id}")
-def delete_history_record(record_id: int):
+def delete_history_record(record_id: int, authorization: Optional[str] = Header(default=None)):
+    user = _get_current_user(authorization)
+    user_id = user["id"] if user else None
     try:
-        deleted = delete_prediction(record_id)
+        deleted = delete_prediction(record_id, user_id=user_id)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to delete record: {str(e)}")
 
@@ -411,9 +531,110 @@ def delete_history_record(record_id: int):
 
 # DELETE (All): Clear all prediction history
 @app.delete("/history")
-def delete_all_history():
+def delete_all_history(authorization: Optional[str] = Header(default=None)):
+    user = _get_current_user(authorization)
+    user_id = user["id"] if user else None
     try:
-        deleted_count = clear_history()
+        deleted_count = clear_history(user_id=user_id)
         return {"message": "All prediction history cleared.", "deleted_count": deleted_count}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to clear history: {str(e)}")
+
+
+def _compute_analytics():
+    """Compute feature importances and per-crop error/uncertainty analysis from dataset and model."""
+    global analytics_cache
+    if analytics_cache is not None:
+        return analytics_cache
+
+    result = {
+        "dataset_summary": {
+            "total_records": 915,
+            "train_records": 732,
+            "test_records": 183,
+            "total_crops": len(crop_names),
+            "features_count": len(features),
+            "region": "India",
+            "year_range": "2014 - 2024"
+        },
+        "model_metrics": {
+            "selected_model": "Random Forest Regressor (n_estimators=300, min_samples_leaf=2)",
+            "mae": 785.33,
+            "rmse": 2004.16,
+            "r2_score": 0.9745
+        },
+        "top_features": [],
+        "high_uncertainty_crops": [],
+        "low_error_crops": []
+    }
+
+    if model is not None:
+        try:
+            regressor = model.named_steps.get("regressor")
+            preprocessor = model.named_steps.get("preprocessor")
+            if regressor is not None and hasattr(regressor, "feature_importances_") and preprocessor is not None:
+                raw_names = preprocessor.get_feature_names_out()
+                importances = regressor.feature_importances_
+                grouped = {}
+                for name, imp in zip(raw_names, importances):
+                    if name.startswith("cat__crop_"):
+                        clean_name = "Crop Type (One-Hot Encoded)"
+                    else:
+                        clean_name = (
+                            name.replace("num__", "")
+                            .replace("fertilizer__nutrient_", "")
+                            .replace("__", " · ")
+                            .replace("_", " ")
+                            .title()
+                        )
+                    grouped[clean_name] = grouped.get(clean_name, 0.0) + float(imp)
+
+                sorted_feats = sorted(grouped.items(), key=lambda x: x[1], reverse=True)[:10]
+                result["top_features"] = [
+                    {"feature": k, "importance": round(v * 100, 2)} for k, v in sorted_feats
+                ]
+        except Exception as e:
+            print(f"Warning: Could not extract feature importances: {e}")
+
+    if model is not None and DATA_PATH.exists():
+        try:
+            df = pd.read_csv(DATA_PATH)
+            df = df.dropna(subset=["yield"]).copy()
+            if "year" in df.columns:
+                result["dataset_summary"]["year_range"] = f"{int(df['year'].min())} - {int(df['year'].max())}"
+            result["dataset_summary"]["total_records"] = int(len(df))
+
+            preds = model.predict(df[features])
+            df["predicted"] = preds
+            df["abs_error"] = (df["yield"] - df["predicted"]).abs()
+            df["sq_error"] = (df["yield"] - df["predicted"]) ** 2
+
+            crop_stats = []
+            for crop_name, grp in df.groupby("crop"):
+                mae = float(grp["abs_error"].mean())
+                rmse = float((grp["sq_error"].mean()) ** 0.5)
+                std_yield = float(grp["yield"].std()) if len(grp) > 1 else 0.0
+                mean_yield = float(grp["yield"].mean())
+                crop_stats.append({
+                    "crop": crop_name,
+                    "samples": int(len(grp)),
+                    "mean_yield": round(mean_yield, 2),
+                    "mae": round(mae, 2),
+                    "rmse": round(rmse, 2),
+                    "std_dev": round(std_yield, 2)
+                })
+
+            by_uncertainty = sorted(crop_stats, key=lambda x: x["mae"], reverse=True)
+            result["high_uncertainty_crops"] = by_uncertainty[:10]
+            result["low_error_crops"] = sorted(crop_stats, key=lambda x: x["mae"])[:6]
+        except Exception as e:
+            print(f"Warning: Could not compute error analysis: {e}")
+
+    analytics_cache = result
+    return result
+
+
+# ANALYTICS: Predictors, Feature Importance & Error/Uncertainty Analysis
+@app.get("/analytics")
+def get_analytics():
+    return _compute_analytics()
