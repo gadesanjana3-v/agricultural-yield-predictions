@@ -925,7 +925,7 @@ tr:hover td {
 }
 
 .auth-showcase {
-    background: linear-gradient(155deg, rgba(11, 22, 35, 0.78) 0%, rgba(11, 22, 35, 0.90) 100%), url("hero-bg.jpg") center / cover no-repeat;
+    background: linear-gradient(155deg, rgba(11, 22, 35, 0.72) 0%, rgba(11, 22, 35, 0.88) 100%), url("login-bg.jpg") center / cover no-repeat;
     color: #ffffff;
     padding: 48px;
     display: flex;

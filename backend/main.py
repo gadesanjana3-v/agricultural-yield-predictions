@@ -255,6 +255,11 @@ def serve_hero_bg():
     return FileResponse(FRONTEND_DIR / "hero-bg.jpg", media_type="image/jpeg")
 
 
+@app.get("/login-bg.jpg", include_in_schema=False)
+def serve_login_bg():
+    return FileResponse(FRONTEND_DIR / "login-bg.jpg", media_type="image/jpeg")
+
+
 # Health Check endpoint
 @app.get("/health")
 def health_check():
