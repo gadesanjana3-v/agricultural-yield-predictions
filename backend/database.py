@@ -1,7 +1,7 @@
 """
-MySQL database module for Farmer Authentication & full CRUD operations on prediction history.
-Supports either a MySQL connection URL (MYSQL_URL or DATABASE_URL starting with mysql://)
-or individual environment variables (MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE).
+Unified Database Module (Supports both Local/Cloud MySQL and PostgreSQL).
+- Uses MySQL if MYSQL_URL or MYSQL_HOST/MYSQL_USER/MYSQL_DATABASE is set.
+- Falls back to PostgreSQL if DATABASE_URL starts with postgres:// or postgresql://.
 """
 
 import os
@@ -13,15 +13,15 @@ from urllib.parse import urlparse, parse_qs
 
 import pymysql
 from pymysql.cursors import DictCursor
+import psycopg2
+from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
 
-# Load .env from project root if it exists
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 
 def _get_mysql_config() -> Optional[Dict[str, Any]]:
-    """Build PyMySQL connection kwargs from environment variables."""
     url = os.getenv("MYSQL_URL") or os.getenv("DATABASE_URL")
     if url and url.startswith("mysql"):
         parsed = urlparse(url.replace("mysql+pymysql://", "mysql://", 1))
@@ -60,23 +60,35 @@ def _get_mysql_config() -> Optional[Dict[str, Any]]:
     return None
 
 
+def _get_postgres_url() -> Optional[str]:
+    url = os.getenv("DATABASE_URL")
+    if url and (url.startswith("postgres://") or url.startswith("postgresql://")):
+        return url
+    return None
+
+
+def _db_backend() -> Optional[str]:
+    if _get_mysql_config() is not None:
+        return "mysql"
+    if _get_postgres_url() is not None:
+        return "postgres"
+    return None
+
+
 def is_db_configured() -> bool:
-    """Return True if MySQL connection settings are present."""
-    return _get_mysql_config() is not None
+    return _db_backend() is not None
 
 
 def get_connection():
-    """Create a MySQL database connection."""
-    cfg = _get_mysql_config()
-    if not cfg:
-        raise RuntimeError(
-            "MySQL is not configured. Set MYSQL_URL (or MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE)."
-        )
-    return pymysql.connect(**cfg)
+    backend = _db_backend()
+    if backend == "mysql":
+        return pymysql.connect(**_get_mysql_config())
+    if backend == "postgres":
+        return psycopg2.connect(_get_postgres_url(), cursor_factory=RealDictCursor)
+    raise RuntimeError("No MySQL or PostgreSQL database is configured.")
 
 
 def _hash_password(password: str, salt: Optional[str] = None) -> str:
-    """Hash a password with PBKDF2-HMAC-SHA256."""
     if salt is None:
         salt = secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000)
@@ -84,7 +96,6 @@ def _hash_password(password: str, salt: Optional[str] = None) -> str:
 
 
 def _verify_password(password: str, stored_hash: str) -> bool:
-    """Verify a password against a stored PBKDF2 hash."""
     try:
         salt, _ = stored_hash.split("$", 1)
         return secrets.compare_digest(_hash_password(password, salt), stored_hash)
@@ -93,25 +104,64 @@ def _verify_password(password: str, stored_hash: str) -> bool:
 
 
 def init_db() -> bool:
-    """Initialize the MySQL database, users, sessions, and predictions tables."""
-    cfg = _get_mysql_config()
-    if not cfg:
-        print("Warning: MySQL configuration not set. Database persistence is disabled.")
+    backend = _db_backend()
+    if not backend:
+        print("Warning: No database configuration found. Persistence is disabled.")
         return False
 
     try:
-        db_name = cfg["database"]
-        server_cfg = {k: v for k, v in cfg.items() if k != "database"}
-        with pymysql.connect(**server_cfg) as conn:
-            with conn.cursor() as cur:
-                cur.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}`;")
-            conn.commit()
+        if backend == "mysql":
+            cfg = _get_mysql_config()
+            db_name = cfg["database"]
+            server_cfg = {k: v for k, v in cfg.items() if k != "database"}
+            with pymysql.connect(**server_cfg) as conn:
+                with conn.cursor() as cur:
+                    cur.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}`;")
+                conn.commit()
 
+            with get_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS users (
+                            id INT AUTO_INCREMENT PRIMARY KEY,
+                            name VARCHAR(120) NOT NULL,
+                            identifier VARCHAR(120) NOT NULL UNIQUE,
+                            password_hash VARCHAR(255) NOT NULL,
+                            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        );
+                    """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS sessions (
+                            token VARCHAR(128) PRIMARY KEY,
+                            user_id INT NOT NULL,
+                            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        );
+                    """)
+                    cur.execute("""
+                        CREATE TABLE IF NOT EXISTS predictions (
+                            id INT AUTO_INCREMENT PRIMARY KEY,
+                            user_id INT NULL,
+                            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                            crop VARCHAR(255) NOT NULL,
+                            year INT NOT NULL,
+                            crop_area_harvested DOUBLE NOT NULL,
+                            predicted_yield DOUBLE NOT NULL,
+                            estimated_total_production_tonnes DOUBLE NOT NULL
+                        );
+                    """)
+                    cur.execute("SHOW COLUMNS FROM predictions LIKE 'user_id';")
+                    if not cur.fetchone():
+                        cur.execute("ALTER TABLE predictions ADD COLUMN user_id INT NULL AFTER id;")
+                conn.commit()
+            print(f"MySQL database '{db_name}' initialized successfully.")
+            return True
+
+        # PostgreSQL
         with get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("""
                     CREATE TABLE IF NOT EXISTS users (
-                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        id SERIAL PRIMARY KEY,
                         name VARCHAR(120) NOT NULL,
                         identifier VARCHAR(120) NOT NULL UNIQUE,
                         password_hash VARCHAR(255) NOT NULL,
@@ -121,45 +171,34 @@ def init_db() -> bool:
                 cur.execute("""
                     CREATE TABLE IF NOT EXISTS sessions (
                         token VARCHAR(128) PRIMARY KEY,
-                        user_id INT NOT NULL,
+                        user_id INTEGER NOT NULL,
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     );
                 """)
                 cur.execute("""
                     CREATE TABLE IF NOT EXISTS predictions (
-                        id INT AUTO_INCREMENT PRIMARY KEY,
-                        user_id INT NULL,
+                        id SERIAL PRIMARY KEY,
+                        user_id INTEGER NULL,
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                         crop VARCHAR(255) NOT NULL,
-                        year INT NOT NULL,
-                        crop_area_harvested DOUBLE NOT NULL,
-                        predicted_yield DOUBLE NOT NULL,
-                        estimated_total_production_tonnes DOUBLE NOT NULL
+                        year INTEGER NOT NULL,
+                        crop_area_harvested DOUBLE PRECISION NOT NULL,
+                        predicted_yield DOUBLE PRECISION NOT NULL,
+                        estimated_total_production_tonnes DOUBLE PRECISION NOT NULL
                     );
                 """)
-                # Safely add user_id column if upgrading an older predictions table
-                cur.execute("SHOW COLUMNS FROM predictions LIKE 'user_id';")
-                if not cur.fetchone():
-                    cur.execute("ALTER TABLE predictions ADD COLUMN user_id INT NULL AFTER id;")
-
-                # Seed a default Demo Farmer account for easy evaluation
-                cur.execute("SELECT id FROM users WHERE identifier = %s;", ("farmer@kisanyield.in",))
-                if not cur.fetchone():
-                    cur.execute(
-                        "INSERT INTO users (name, identifier, password_hash) VALUES (%s, %s, %s);",
-                        ("Ramesh (Demo Farmer)", "farmer@kisanyield.in", _hash_password("farmer123")),
-                    )
+                cur.execute("ALTER TABLE predictions ADD COLUMN IF NOT EXISTS user_id INTEGER NULL;")
             conn.commit()
-        print(f"MySQL database '{db_name}' initialized successfully.")
+        print("PostgreSQL database initialized successfully.")
         return True
     except Exception as e:
-        print(f"Warning: Could not initialize MySQL database: {e}")
+        print(f"Warning: Could not initialize database ({backend}): {e}")
         return False
 
 
 # --- AUTHENTICATION ---
 def register_user(name: str, identifier: str, password: str) -> Dict[str, Any]:
-    """Register a new farmer account and return (user, token)."""
+    backend = _db_backend()
     identifier = identifier.strip().lower()
     with get_connection() as conn:
         with conn.cursor() as cur:
@@ -168,11 +207,19 @@ def register_user(name: str, identifier: str, password: str) -> Dict[str, Any]:
                 raise ValueError("An account with this phone or email already exists.")
 
             pw_hash = _hash_password(password)
-            cur.execute(
-                "INSERT INTO users (name, identifier, password_hash) VALUES (%s, %s, %s);",
-                (name.strip(), identifier, pw_hash),
-            )
-            user_id = cur.lastrowid
+            if backend == "postgres":
+                cur.execute(
+                    "INSERT INTO users (name, identifier, password_hash) VALUES (%s, %s, %s) RETURNING id;",
+                    (name.strip(), identifier, pw_hash),
+                )
+                user_id = cur.fetchone()["id"]
+            else:
+                cur.execute(
+                    "INSERT INTO users (name, identifier, password_hash) VALUES (%s, %s, %s);",
+                    (name.strip(), identifier, pw_hash),
+                )
+                user_id = cur.lastrowid
+
             token = secrets.token_urlsafe(32)
             cur.execute("INSERT INTO sessions (token, user_id) VALUES (%s, %s);", (token, user_id))
         conn.commit()
@@ -180,7 +227,6 @@ def register_user(name: str, identifier: str, password: str) -> Dict[str, Any]:
 
 
 def login_user(identifier: str, password: str) -> Optional[Dict[str, Any]]:
-    """Authenticate a farmer and return (user, token) or None."""
     identifier = identifier.strip().lower()
     with get_connection() as conn:
         with conn.cursor() as cur:
@@ -199,7 +245,6 @@ def login_user(identifier: str, password: str) -> Optional[Dict[str, Any]]:
 
 
 def get_user_by_token(token: str) -> Optional[Dict[str, Any]]:
-    """Look up a farmer from a session bearer token."""
     if not token or not is_db_configured():
         return None
     with get_connection() as conn:
@@ -218,7 +263,6 @@ def get_user_by_token(token: str) -> Optional[Dict[str, Any]]:
 
 
 def logout_token(token: str) -> None:
-    """Invalidate a session token."""
     if not token or not is_db_configured():
         return
     with get_connection() as conn:
@@ -236,45 +280,57 @@ def save_prediction(
     total_tonnes: float,
     user_id: Optional[int] = None,
 ) -> Optional[int]:
-    """Insert a new prediction record into MySQL and return its ID."""
-    if not is_db_configured():
+    backend = _db_backend()
+    if not backend:
         return None
 
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                """
-                INSERT INTO predictions (
-                    user_id, crop, year, crop_area_harvested, predicted_yield, estimated_total_production_tonnes
+            if backend == "postgres":
+                cur.execute(
+                    """
+                    INSERT INTO predictions (
+                        user_id, crop, year, crop_area_harvested, predicted_yield, estimated_total_production_tonnes
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    RETURNING id;
+                    """,
+                    (user_id, crop, year, area, predicted_yield, total_tonnes),
                 )
-                VALUES (%s, %s, %s, %s, %s, %s);
-                """,
-                (user_id, crop, year, area, predicted_yield, total_tonnes),
-            )
-            record_id = cur.lastrowid
+                record_id = cur.fetchone()["id"]
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO predictions (
+                        user_id, crop, year, crop_area_harvested, predicted_yield, estimated_total_production_tonnes
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s);
+                    """,
+                    (user_id, crop, year, area, predicted_yield, total_tonnes),
+                )
+                record_id = cur.lastrowid
         conn.commit()
         return record_id
 
 
+def _ts_expr(backend: str) -> str:
+    if backend == "postgres":
+        return "TO_CHAR(created_at, 'YYYY-MM-DD HH24:MI:SS') AS timestamp"
+    return "DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS timestamp"
+
+
 def get_history(limit: int = 50, user_id: Optional[int] = None) -> List[Dict[str, Any]]:
-    """Retrieve the most recent predictions from MySQL (optionally filtered by farmer user_id)."""
-    if not is_db_configured():
+    backend = _db_backend()
+    if not backend:
         return []
 
+    ts = _ts_expr(backend)
     with get_connection() as conn:
         with conn.cursor() as cur:
             if user_id is not None:
                 cur.execute(
-                    """
-                    SELECT
-                        id,
-                        user_id,
-                        DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS timestamp,
-                        crop,
-                        year,
-                        crop_area_harvested,
-                        predicted_yield,
-                        estimated_total_production_tonnes
+                    f"""
+                    SELECT id, user_id, {ts}, crop, year, crop_area_harvested, predicted_yield, estimated_total_production_tonnes
                     FROM predictions
                     WHERE user_id = %s
                     ORDER BY id DESC
@@ -284,44 +340,28 @@ def get_history(limit: int = 50, user_id: Optional[int] = None) -> List[Dict[str
                 )
             else:
                 cur.execute(
-                    """
-                    SELECT
-                        id,
-                        user_id,
-                        DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS timestamp,
-                        crop,
-                        year,
-                        crop_area_harvested,
-                        predicted_yield,
-                        estimated_total_production_tonnes
+                    f"""
+                    SELECT id, user_id, {ts}, crop, year, crop_area_harvested, predicted_yield, estimated_total_production_tonnes
                     FROM predictions
                     ORDER BY id DESC
                     LIMIT %s;
                     """,
                     (limit,),
                 )
-            rows = cur.fetchall()
-            return [dict(row) for row in rows]
+            return [dict(row) for row in cur.fetchall()]
 
 
 def get_prediction_by_id(record_id: int) -> Optional[Dict[str, Any]]:
-    """Retrieve a single prediction record by ID from MySQL."""
-    if not is_db_configured():
+    backend = _db_backend()
+    if not backend:
         return None
 
+    ts = _ts_expr(backend)
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """
-                SELECT
-                    id,
-                    user_id,
-                    DATE_FORMAT(created_at, '%%Y-%%m-%%d %%H:%%i:%%s') AS timestamp,
-                    crop,
-                    year,
-                    crop_area_harvested,
-                    predicted_yield,
-                    estimated_total_production_tonnes
+                f"""
+                SELECT id, user_id, {ts}, crop, year, crop_area_harvested, predicted_yield, estimated_total_production_tonnes
                 FROM predictions
                 WHERE id = %s;
                 """,
@@ -340,7 +380,6 @@ def update_prediction(
     total_tonnes: float,
     user_id: Optional[int] = None,
 ) -> Optional[Dict[str, Any]]:
-    """Update an existing prediction record by ID and return the updated row."""
     if not is_db_configured():
         return None
 
@@ -350,12 +389,7 @@ def update_prediction(
                 cur.execute(
                     """
                     UPDATE predictions
-                    SET
-                        crop = %s,
-                        year = %s,
-                        crop_area_harvested = %s,
-                        predicted_yield = %s,
-                        estimated_total_production_tonnes = %s
+                    SET crop = %s, year = %s, crop_area_harvested = %s, predicted_yield = %s, estimated_total_production_tonnes = %s
                     WHERE id = %s AND user_id = %s;
                     """,
                     (crop, year, area, predicted_yield, total_tonnes, record_id, user_id),
@@ -364,12 +398,7 @@ def update_prediction(
                 cur.execute(
                     """
                     UPDATE predictions
-                    SET
-                        crop = %s,
-                        year = %s,
-                        crop_area_harvested = %s,
-                        predicted_yield = %s,
-                        estimated_total_production_tonnes = %s
+                    SET crop = %s, year = %s, crop_area_harvested = %s, predicted_yield = %s, estimated_total_production_tonnes = %s
                     WHERE id = %s;
                     """,
                     (crop, year, area, predicted_yield, total_tonnes, record_id),
@@ -383,7 +412,6 @@ def update_prediction(
 
 
 def delete_prediction(record_id: int, user_id: Optional[int] = None) -> bool:
-    """Delete a prediction record by ID. Returns True if a row was deleted."""
     if not is_db_configured():
         return False
 
@@ -399,7 +427,6 @@ def delete_prediction(record_id: int, user_id: Optional[int] = None) -> bool:
 
 
 def clear_history(user_id: Optional[int] = None) -> int:
-    """Delete all prediction records (for the user if logged in) and return deleted count."""
     if not is_db_configured():
         return 0
 
