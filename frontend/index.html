@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=3">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -401,10 +401,10 @@
                     <!-- Column 3: Quick Links -->
                     <div class="footer-col">
                         <h4>QUICK LINKS</h4>
-                        <button type="button" class="footer-link-btn" onclick="document.querySelector('[data-tab=predictorTab]').click()">Harvest Forecast</button>
-                        <button type="button" class="footer-link-btn" onclick="document.querySelector('[data-tab=seasonTab]').click()">Season &amp; Weather</button>
-                        <button type="button" class="footer-link-btn" onclick="document.querySelector('[data-tab=predictorsTab]').click()">Yield Factors</button>
-                        <button type="button" class="footer-link-btn" onclick="document.querySelector('[data-tab=errorTab]').click()">Risk &amp; Accuracy</button>
+                        <a href="#predictorTab" onclick="document.querySelector('[data-tab=predictorTab]').click(); return false;">Harvest Forecast</a>
+                        <a href="#seasonTab" onclick="document.querySelector('[data-tab=seasonTab]').click(); return false;">Season &amp; Weather</a>
+                        <a href="#predictorsTab" onclick="document.querySelector('[data-tab=predictorsTab]').click(); return false;">Yield Factors</a>
+                        <a href="#errorTab" onclick="document.querySelector('[data-tab=errorTab]').click(); return false;">Risk &amp; Accuracy</a>
                         <a href="/docs" target="_blank">API Docs</a>
                     </div>
 
@@ -501,6 +501,6 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>
