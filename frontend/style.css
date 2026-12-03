@@ -897,17 +897,102 @@ tr:hover td {
     font-weight: 600;
 }
 
-/* Footer */
+/* CropProphet-style Dark 4-Column Footer */
 .footer {
-    padding: 18px 28px;
-    border-top: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-muted);
+    background: #060b12;
+    color: #e2e8f0;
+    padding: 44px 32px;
+    font-size: 13.5px;
+    border-top: 2px solid var(--primary);
+}
+
+.footer-grid {
+    max-width: 1160px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+}
+
+.footer-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+}
+
+.footer-logo .logo-accent {
+    color: #4ade80;
+}
+
+.footer-copy {
+    margin-top: 10px;
     font-size: 12px;
+    color: #64748b;
+}
+
+.footer-col h4 {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #ffffff;
+    margin-bottom: 12px;
+}
+
+.footer-col p {
+    color: #cbd5e1;
+    margin-bottom: 4px;
+    font-size: 13px;
+}
+
+.footer-col a,
+.footer-link-btn {
+    display: block;
+    background: transparent;
+    border: none;
+    padding: 0;
+    text-align: left;
+    font-family: inherit;
+    font-size: 13px;
+    color: #cbd5e1;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    margin-bottom: 7px;
+    cursor: pointer;
+}
+
+.footer-col a:hover,
+.footer-link-btn:hover {
+    color: #4ade80;
+}
+
+.footer-connect h4 {
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: 0;
+    margin-bottom: 12px;
+}
+
+.social-row {
     display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+.social-row a {
+    color: #ffffff;
+    text-decoration: none;
+    margin-bottom: 0;
+}
+
+.helpline {
+    font-weight: 600;
+    color: #ffffff !important;
 }
 
 /* Split-Screen Login Gate */
@@ -1135,7 +1220,7 @@ tr:hover td {
     .mobile-brand {
         display: inline;
     }
-    .split-grid, .season-grid, .auth-split {
+    .split-grid, .season-grid, .auth-split, .footer-grid {
         grid-template-columns: 1fr;
     }
     .auth-showcase {

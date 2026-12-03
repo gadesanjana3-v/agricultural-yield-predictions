@@ -51,10 +51,6 @@
                 <a href="/docs" target="_blank" class="sidebar-link">API Documentation</a>
                 <a href="/health" target="_blank" class="sidebar-link">System Health</a>
                 <a href="/analytics" target="_blank" class="sidebar-link">Analytics JSON</a>
-                <div class="sidebar-meta">
-                    <div>FAOSTAT &amp; Indian Data</div>
-                    <div>Mentor: Sowjanya G</div>
-                </div>
             </div>
         </aside>
 
@@ -383,8 +379,50 @@
             </main>
 
             <footer class="footer">
-                <span>&copy; 2026 Rythu Siri · Agricultural Yield Intelligence Platform</span>
-                <span>JavaScript · FastAPI · Scikit-Learn · SQL · Mentor: Sowjanya G</span>
+                <div class="footer-grid">
+                    <!-- Column 1: Two-Tone Brand Logo -->
+                    <div class="footer-brand-col">
+                        <div class="footer-logo">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                            <span>Rythu<span class="logo-accent">Siri</span></span>
+                        </div>
+                        <p class="footer-copy">&copy; 2026 Rythu Siri</p>
+                    </div>
+
+                    <!-- Column 2: Platform Coverage -->
+                    <div class="footer-col">
+                        <h4>PLATFORM</h4>
+                        <p>Rythu Siri Agri-Intelligence</p>
+                        <p>84 Indian Crops Supported</p>
+                        <p>Seasonal &amp; Harvest Planning</p>
+                        <p>India</p>
+                    </div>
+
+                    <!-- Column 3: Quick Links -->
+                    <div class="footer-col">
+                        <h4>QUICK LINKS</h4>
+                        <button type="button" class="footer-link-btn" onclick="document.querySelector('[data-tab=predictorTab]').click()">Harvest Forecast</button>
+                        <button type="button" class="footer-link-btn" onclick="document.querySelector('[data-tab=seasonTab]').click()">Season &amp; Weather</button>
+                        <button type="button" class="footer-link-btn" onclick="document.querySelector('[data-tab=predictorsTab]').click()">Yield Factors</button>
+                        <button type="button" class="footer-link-btn" onclick="document.querySelector('[data-tab=errorTab]').click()">Risk &amp; Accuracy</button>
+                        <a href="/docs" target="_blank">API Docs</a>
+                    </div>
+
+                    <!-- Column 4: Connect with Us -->
+                    <div class="footer-col footer-connect">
+                        <h4>Connect with Us</h4>
+                        <div class="social-row">
+                            <a href="/docs" target="_blank" aria-label="API" title="API Documentation">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                            </a>
+                            <a href="/health" target="_blank" aria-label="Status" title="System Status">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/></svg>
+                            </a>
+                        </div>
+                        <p class="helpline">Kisan Helpline: 1800-180-1551</p>
+                        <p class="helpline">support@rythusiri.in</p>
+                    </div>
+                </div>
             </footer>
         </div>
     </div>
